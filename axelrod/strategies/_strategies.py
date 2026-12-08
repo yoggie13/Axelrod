@@ -303,6 +303,7 @@ from .fuzzy import FuzzySugenoPSO1
 from .fuzzy import FuzzySugenoPSO2
 from .fuzzy import FuzzyMamdaniCombinedGARules8
 from .fuzzy import FuzzyMamdaniCombinedGARules7
+from .fuzzy import FuzzyMamdaniCombinedGARules6
 # from .fuzzy import OptunaFuzzy
 # from .fuzzy import OptunaFuzzySugeno
 # from .fuzzy import PSOFuzzySugeno

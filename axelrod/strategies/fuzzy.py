@@ -66,7 +66,6 @@ class FuzzyMethods():
             return 0
         
         return adapReaction/adapCounter*100
-
     
     @staticmethod
     def calcforgiveness(self, opponent):
@@ -1663,6 +1662,113 @@ class FuzzyMamdaniCombinedGARules7(Player):
     resulting_strategy['C'] = fuzz.trimf(resulting_strategy.universe, [34, 76, 99 ])
 
     paramsMatrix = np.array([3, 1, 2, 0, 0, 3, 0, 3, 1, 0, 2, 0, 1, 0, 1, 0, 0, 0, 3, 0, 1, 1, 3, 0, 0, 0, 0, 0, 1, 0, 2, 1, 1, 0, 0]).reshape(-1, 5)
+
+    rules = []
+
+    for ruleVector in paramsMatrix:
+        coop = None  if ruleVector[0] == 0 else "low" if ruleVector[0] == 1 else "medium" if ruleVector[0] == 2 else "high"
+        adap = None if ruleVector[1] == 0 else "no" if ruleVector[1] == 1 else "yes"
+        forg = None if ruleVector[2] == 0 else "low" if ruleVector[2] == 1 else "medium" if ruleVector[2] == 2  else "high"
+        stoch = None if ruleVector[3] == 0 else "none" if ruleVector[3] == 1 else "sometimes" if ruleVector[3] == 2 else "always"
+        res = "D" if ruleVector[4] == 0 else "C"
+
+        antecedents = []
+
+        if coop is not None:
+            antecedents.append(cooperation[coop])
+
+        if adap is not None:
+            antecedents.append(adaptivity[adap])
+
+        if forg is not None:
+            antecedents.append(forgiveness[forg])
+
+        if stoch is not None:
+            antecedents.append(stochastic[stoch])
+
+        if len(antecedents) == 0:
+            continue 
+
+        rule_lhs = antecedents[0]
+        
+        for a in antecedents[1:]:
+            rule_lhs = rule_lhs & a
+
+        rule = ctrl.Rule(rule_lhs, resulting_strategy[res])
+        rules.append(rule)
+
+    strategy_ctrl = ctrl.ControlSystem(rules)
+    chosen_strategy = ctrl.ControlSystemSimulation(strategy_ctrl)
+
+    h = {'Name':'', 'Fuzzy' : [], 'Opponent': []}
+
+    forgiveness_index = 0
+    stochastic_index = 0
+    first_time = True
+
+    
+    def strategy(self, opponent: Player) -> Action:
+
+        if(len(self.history) == 0 or D not in opponent.history):
+            return C
+        
+        else:
+
+            coop = FuzzyMethods.calcCooperation(self, opponent)
+            adap = FuzzyMethods.calcAdaptivity(self, opponent)
+            forg = FuzzyMethods.calcforgiveness(self, opponent)
+            stoch = FuzzyMethods.calcStochastic(self, opponent)
+
+            self.chosen_strategy.input['cooperation'] = coop
+            self.chosen_strategy.input['adaptivity'] = adap
+            self.chosen_strategy.input['forgiveness'] = forg
+            self.chosen_strategy.input['stochastic'] = stoch
+            
+            self.chosen_strategy.compute()
+
+            try:
+                output = self.chosen_strategy.output['resulting_strategy']
+            except Exception:
+                print(f"Error computing output for {self.name}")
+                print(f"Inputs: cooperation={coop}, adaptivity={adap}, forgiveness={forg}, stochastic={stoch}")
+                return C
+            
+            if output > 50:
+                return C
+            else:
+                return D
+        
+        return C
+
+class FuzzyMamdaniCombinedGARules6(Player):
+
+    name = "FuzzyMamdaniCombinedGARules6"
+    classifier = {
+        "memory_depth": float("inf"),
+        "stochastic": False,
+        "long_run_time": False,
+        "inspects_source": False,
+        "manipulates_source": False,
+        "manipulates_state": False,
+    }
+
+    cooperation = ctrl.Antecedent(np.arange(0, 100, 1), 'cooperation')
+    adaptivity = ctrl.Antecedent(np.arange(0, 100, 1), 'adaptivity')
+    forgiveness = ctrl.Antecedent(np.arange(0, 100, 1), 'forgiveness')
+    stochastic = ctrl.Antecedent(np.arange(0, 100, 1), 'stochastic')
+
+    cooperation.automf(names=["low", "medium", "high"])
+    adaptivity.automf(names=["no", "yes"])
+    forgiveness.automf(names=["low", "medium", "high"])
+    forgiveness['low'] = fuzz.gaussmf(forgiveness.universe, 0, 25)
+    forgiveness['medium'] = fuzz.trimf(forgiveness.universe, [25, 50, 75])
+    stochastic.automf(names=["none", "sometimes", "always"])
+
+    resulting_strategy = ctrl.Consequent(np.arange(0, 100, 1),'resulting_strategy')
+    resulting_strategy['D'] = fuzz.trimf(resulting_strategy.universe, [0, 63, 86])
+    resulting_strategy['C'] = fuzz.trimf(resulting_strategy.universe, [34, 76, 99 ])
+
+    paramsMatrix = np.array([3, 1, 2, 0, 0, 3, 0, 3, 1, 0, 2, 2, 1, 0, 1, 2, 0, 0, 3, 0, 0, 0, 0, 1, 0, 2, 0, 1, 0, 0]).reshape(-1, 5)
 
     rules = []
 
